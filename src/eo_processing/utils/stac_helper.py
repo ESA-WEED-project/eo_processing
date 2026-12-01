@@ -296,7 +296,9 @@ def get_modelID_asset_geometry_from_STAC(df_AOI: gpd.GeoDataFrame, typology_sche
         bbox=bbox_4326,
         filter={"op": "=", "args": [{"property": "properties.topology"}, typology_schema]},
         filter_lang="cql2-json",
-        fields=["properties.modelID", "properties.topology", "properties.training_year", "properties.model_version", "properties.name_spatial_region", "properties.name_spatial_zone", "assets.model_valid_geometry"],
+        fields=["properties.modelID", "properties.topology", "properties.training_year",
+                "properties.model_version", "properties.name_spatial_region", "properties.name_spatial_zone",
+                "assets.model_valid_geometry", "properties.non_eo_stac_list"],
     )
 
     # run the search
@@ -305,21 +307,24 @@ def get_modelID_asset_geometry_from_STAC(df_AOI: gpd.GeoDataFrame, typology_sche
         if model_version is None:
             results.append([item['properties']['modelID'], item['properties']['topology'],
                             item['properties']['training_year'], item['properties']['model_version'],
-                            item['properties']['name_spatial_region'], item['properties']['name_spatial_zone'], item['assets']['model_valid_geometry']['href']])
+                            item['properties']['name_spatial_region'], item['properties']['name_spatial_zone'],
+                            item['assets']['model_valid_geometry']['href'], item['properties']['non_eo_stac_list']])
         else:
             if float(item['properties']['model_version']) == float(model_version):
                 results.append([item['properties']['modelID'], item['properties']['topology'],
                                 item['properties']['training_year'], item['properties']['model_version'],
-                                item['properties']['name_spatial_region'], item['properties']['name_spatial_zone'], item['assets']['model_valid_geometry']['href']])
+                                item['properties']['name_spatial_region'], item['properties']['name_spatial_zone'],
+                                item['assets']['model_valid_geometry']['href'], item['properties']['non_eo_stac_list']])
     # build dataframe
-    df_result = pd.DataFrame(results, columns=['modelID', 'typology', 'training_year', 'model_version', 'spatial_region', 'spatial_zone', 'asset'])
+    df_result = pd.DataFrame(results, columns=['modelID', 'typology', 'training_year', 'model_version',
+                                               'spatial_region', 'spatial_zone', 'asset', 'non_eo_stac_list'])
     if info_debug: print(f"- found {len(df_result)} intersecting modelIDs")
     # check if there are any results
     if df_result.empty:
         ValueError("No intersecting modelIDs found in the modelSTAC.")
 
-    ## load the modelIS asset geometry and add
-    if info_debug: print(f"- loading modelIDS geometries from STAC assets")
+    ## load the modelIDs asset geometry and add
+    if info_debug: print(f"- loading modelIDs geometries from STAC assets")
     # Initialize an empty list to store geometries
     geometries = []
 

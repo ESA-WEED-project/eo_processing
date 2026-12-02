@@ -864,7 +864,10 @@ def create_job_dataframe(gdf: Union[gpd.GeoDataFrame, List], year: int, file_nam
             job_df['export_workspace'] = None
 
         # set no EO list  Should be later replaced by an extraction method straight out of the model metadata.
-        job_df['nonEO_file'] = nonEO_file
+        if 'non_eo_stac_list' in job_df.columns:
+            job_df['nonEO_file'] = job_df['non_eo_stac_list'].copy()
+        else:
+            job_df['nonEO_file'] = nonEO_file
         # a fix since the "name" column has to be unique
         job_df['tileID'] = job_df[tile_col].copy()
         if discriminator:

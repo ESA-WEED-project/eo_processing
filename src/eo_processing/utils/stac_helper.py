@@ -141,7 +141,7 @@ def query_modelID_output_bands(model_id: str,
 
 def query_proba_results(df_AOI: gpd.GeoDataFrame, collection_id:str, processing_year:int,
                          stac_url:str = 'https://catalogue.weed.apex.esa.int',
-                         info_debug: bool = True, postprocess: bool = True) -> gpd.GeoDataFrame:
+                         info_debug: bool = True, postprocess: bool = True) -> pd.DataFrame:
     """
     Queries results from a STAC (SpatioTemporal Asset Catalog) service and
     processes the output as per user requirements.
@@ -161,7 +161,7 @@ def query_proba_results(df_AOI: gpd.GeoDataFrame, collection_id:str, processing_
     :param postprocess: A boolean flag to activate post-processing of PROBA tiles.
                         Default is True.
 
-    :return: A GeoDataFrame (gpd.GeoDataFrame) containing the results with the following attributes:
+    :return: A DataFrame (pd.DataFrame) containing the results with the following attributes:
              - 'tileID': The tile identifier.
              - 'band_names': A unique, sorted list of band names for the tile.
              - 'item_url': A list of item URLs related to the tile.
@@ -192,11 +192,10 @@ def query_proba_results(df_AOI: gpd.GeoDataFrame, collection_id:str, processing_
     results = []
     for item in search.items_as_dicts():
         item_result = [item['properties']['datetime'], item['assets']['openEO']['href'],
-                       [band['name'] for band in item['assets']['openEO']['bands']], item['links'][0]['href'],
-                       item['properties']['proj:shape']]
+                       [band['name'] for band in item['assets']['openEO']['bands']], item['links'][0]['href']]
         results.append(item_result)
     # build Pandas dataframe
-    df_result = pd.DataFrame(results, columns=['datetime', 'file_url', 'band_names', 'item_url', 'file_shape'])
+    df_result = pd.DataFrame(results, columns=['datetime', 'file_url', 'band_names', 'item_url'])
     if info_debug: print(f"- found {len(df_result)} intersecting PROBA tiles")
     # check if there are any results
     if df_result.empty:
@@ -219,9 +218,10 @@ def query_proba_results(df_AOI: gpd.GeoDataFrame, collection_id:str, processing_
         df_result = df_result[df_result['processing_year'] == processing_year]
 
         # check if we have tiles smaller than our standard 20x20km grid - yes then make sure tile name is correct
-        for idx, row in df_result.iterrows():
-            if row.file_shape != [2000, 2000]:
-                df_result.at[idx, 'tileID'] = extract_real_tileid(row.tileID)
+        # ToDo: due to removal of project extension in openEO STAC catalogs this check doesn't work anymore!
+        # for idx, row in df_result.iterrows():
+        #     if row.file_shape != [2000, 2000]:
+        #         df_result.at[idx, 'tileID'] = extract_real_tileid(row.tileID)
 
         ### for results with the same tileID (group them): combine band_names into one
         ### unique, sorted list, and merge item_url into a list and for the rest take first entry

@@ -287,7 +287,11 @@ def load_onnx_model(model_url: str, cache_dir: str = "/tmp/cache") -> Tuple[ort.
 
         # Initialize the ONNX Runtime session
         inspect(message=f"Initializing ONNX Runtime session for model at {model_path}...")
-        ort_session = ort.InferenceSession(model_path, providers=["CPUExecutionProvider"])
+        so = ort.SessionOptions()
+        so.inter_op_num_threads = 1
+        so.intra_op_num_threads = 1
+        so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
+        ort_session = ort.InferenceSession(model_path, sess_options=so, providers=["CPUExecutionProvider"])
 
         # Extract metadata
         model_meta = ort_session.get_modelmeta()

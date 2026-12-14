@@ -261,7 +261,7 @@ def download_file(url: str, max_file_size_mb: int = 250, cache_dir: str = "/tmp/
             os.remove(temp_file_path)
         raise ValueError(f"Error downloading file: {e}")
 
-@functools.lru_cache(maxsize=1)
+@functools.lru_cache(maxsize=30)
 def load_onnx_model(model_url: str, cache_dir: str = "/tmp/cache") -> Tuple[ort.InferenceSession, Dict[str, List[str]]]:
     """
     Loads an ONNX model from a given URL, caches the model locally, and initializes an ONNX Runtime

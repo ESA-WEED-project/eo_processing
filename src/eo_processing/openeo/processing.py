@@ -491,12 +491,23 @@ def generate_nonEO_feature_cube(
                 add_featureflag(nonEO_feature_cube.result_node(), 'retain_nodata_tiles', True)
                 adapt_nodata_flag = True
                 new_nodata_value = -5000
-            if ((collection == "Vegetation-V3") and (bands == ["canopy_height"])) or (collection == "EUGW_VLCC_TCD"):
+            elif ((collection == "Vegetation-V3") and (bands == ["canopy_height"])) or (collection == "EUGW_VLCC_TCD"):
                 # retain all nan blocks and set nodata in cities and water bodies to value 0
                 add_featureflag(nonEO_feature_cube.result_node(), 'allow_empty_cube', True)
                 add_featureflag(nonEO_feature_cube.result_node(), 'retain_nodata_tiles', True)
                 adapt_nodata_flag = True
                 new_nodata_value = 0
+
+            elif (collection == "WildfireDisturbances-V2") and (bands == ["recurrence"]):
+                add_featureflag(nonEO_feature_cube.result_node(), 'allow_empty_cube', True)
+                add_featureflag(nonEO_feature_cube.result_node(), 'retain_nodata_tiles', True)
+                add_featureflag(nonEO_feature_cube.result_node(), 'cellsize_override', [0.002297720788629, 0.002297718814582] )
+                adapt_nodata_flag = True
+                new_nodata_value = 100
+            elif (collection == "features_EU_modelV2-V2"):
+                add_featureflag(nonEO_feature_cube.result_node(), 'allow_empty_cube', True)
+
+
         else:
             #if openeo the -v1 should be split off of the collection
             if bands == []:
@@ -512,6 +523,14 @@ def generate_nonEO_feature_cube(
             if isDEM:
                 # reduce the temporal domain since copernicus_30 collection is "special" and feature only are one time stamp
                 nonEO_feature_cube = nonEO_feature_cube.reduce_dimension(dimension='t', reducer=lambda x: x.last(ignore_nodata=True))
+
+
+        # Exclude the recurrence sentinel from resampling, then restore nodata to 100.
+        if (collection == "WildfireDisturbances-V2") and (bands == ["recurrence"]):
+            rec = nonEO_feature_cube.band(bands[0])
+            recurrence_mask = rec == new_nodata_value
+            nonEO_feature_cube = nonEO_feature_cube.mask(recurrence_mask)
+
 
         new_bands = [f"{collection.lower()}-{band.lower()}" for band in bands]
 

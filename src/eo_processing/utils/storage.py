@@ -9,7 +9,7 @@ import geopandas as gpd
 from hashlib import md5
 import hvac
 from pydrive2.fs import GDriveFileSystem
-from requests import auth, delete, post, put
+from requests import auth, delete, post, put, get
 import tempfile
 import time
 from tqdm import tqdm
@@ -1519,6 +1519,29 @@ class stac_storage:
             print(f"Item '{item_id}' deleted successfully from collection '{collection_name}'")
         else:
             print(f"Failed to delete item: HTTP {resp.status_code}\n{resp.text}")
+
+    def get_collection_item(self, collection_name: str, item_id: str) -> None:
+        """
+        Retrieves a specified item from a collection in the catalog. This method constructs
+        the URL for the item, uses authentication to validate the request, and sends a
+        get request to retrieve the item. If the retrieval is successful, the item is returned.
+        Otherwise, an error message with the appropriate HTTP status code and error details is displayed.
+
+        :param collection_name: The name of the collection containing the item.
+        :param item_id: The ID of the item to retrieve.
+        """
+        catalog_url = self.get_catalog_url().rstrip('/')
+        auth_token = self.get_bearer_auth()
+        item_url = f"{catalog_url}/collections/{collection_name}/items/{item_id}"
+        resp = get(item_url, auth=auth_token)
+        if resp.status_code == 200:
+            print(f"Item '{item_id}' retrieved successfully from collection '{collection_name}'")
+            return resp.json()
+
+        else:
+            print(f"Failed to retrieve item: HTTP {resp.status_code}\n{resp.text}")
+
+        return resp.json()
 
 class ReadFaker:
     """

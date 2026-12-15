@@ -159,6 +159,7 @@ OPENEO_CUBEEXTRACTION_CDSE_JOB_OPTIONS: Dict[str, Union[str, int, float, List]] 
     "python-memory": "2500m",
     "executor-cores": 1,
     "max-executors": 20,
+    "force-s3proxy": True,
     "logging-threshold": "info"
 }
 # ---------------------------------------------------

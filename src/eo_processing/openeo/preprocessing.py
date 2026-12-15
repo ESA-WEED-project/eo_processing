@@ -85,6 +85,7 @@ def extract_S1_datacube(
     ts_interpolation: bool = processing_options.get("time_interpolation", False)
     chunk_size: int = processing_options.get("openeo_chunk_size", CHUNK_SIZE)
     get_NVBT: bool = processing_options.get("get_NVBT", False)
+    s1_backscatter_algo: Optional[str] = processing_options.get("s1_backscatter_algo", "sigma0-ellipsoid-v2")
 
     # set the correct DEM for SAR backscatter correction based on platform
     if ("creo" in processing_options.get("provider", "").lower()) or \
@@ -104,7 +105,7 @@ def extract_S1_datacube(
 
     # convert the orbit direction parameter into openEO property
     if orbit_direction is not None:
-        properties = {"sat:orbit_state": lambda orbdir: orbdir == orbit_direction}  # NOQA
+        properties = {"sat:orbit_state": lambda orbdir: orbdir == orbit_direction.lower()}  # NOQA
     else:
         properties = {}
 
@@ -122,14 +123,28 @@ def extract_S1_datacube(
     # compute backscatter if starting from raw GRD, otherwise assume preprocessed backscatter
     check_flag = False
     if S1_collection == "SENTINEL1_GRD":
+
+        if s1_backscatter_algo == 'sigma0-ellipsoid-v2':
+            sar_coefficient = 'sigma0-ellipsoid'
+            sar_options = {"implementation_version": "2", "tile_size": chunk_size, "debug": False,
+                           "elev_geoid": "/opt/openeo-vito-aux-data/egm96.tif"}
+        elif s1_backscatter_algo == 'sigma0-ellipsoid-v3':
+            sar_coefficient = 'sigma0-ellipsoid'
+            sar_options = {"implementation_version": "3", "tile_size": chunk_size}
+        elif s1_backscatter_algo == 'gamma0-terrain':
+            sar_coefficient = 'gamma0-terrain'
+            sar_options = {"tile_size": chunk_size}
+        elif s1_backscatter_algo is None:
+            sar_coefficient = None
+            sar_options = {"tile_size": chunk_size}
+        else:
+            raise ValueError(f"Unknown backscatter algorithm: {s1_backscatter_algo}")
+
         bands = bands.sar_backscatter(
-            coefficient='sigma0-ellipsoid',
+            coefficient=sar_coefficient,
             local_incidence_angle=False,
-            # DO NOT USE MAPZEN, removed "otb_memory": 1024 from options on advice of JD,
             elevation_model='COPERNICUS_30' if flag_DEM else None,
-            options={"implementation_version": "2",
-                     "tile_size": chunk_size, "debug": False,
-                     "elev_geoid": "/opt/openeo-vito-aux-data/egm96.tif"}
+            options=sar_options
         )
         check_flag = True
     else:

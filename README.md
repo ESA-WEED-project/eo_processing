@@ -61,6 +61,10 @@ s1_orbitdirection: str = 'DESCENDING'
         This setting ['ASCENDING', 'DESCENDING'] allows to limit the Sentinel-1 cube to only one orbit direction.
         If set to None, all orbit directions are used.
 
+s1_backscatter_algo: str = 'sigma0-ellipsoid-v2'
+        Algorithm for Sentinel-1 backscatter correction, possible ['sigma0-ellipsoid-v2', 'sigma0-ellipsoid-v3', 'gamma0-terrain'].
+        Note: if set to None, no backscatter correction is applied and the raw S1 data is used as is.
+
 skip_check_S2 : bool = False
         if True, the S2 data is not checked for missing timesteps (e.g. due to gaps in the orbit)
         (-> this can lead to errors in the VI calculation)

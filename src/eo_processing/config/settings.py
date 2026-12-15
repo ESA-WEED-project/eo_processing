@@ -16,6 +16,7 @@ CHUNK_SIZE: int = 128
 TARGET_CRS: int = 3035                   # can be all known EPSG codes
 TARGET_RESOLUTION: float|int = 10.
 S1_ORBITDIRECTION: str = 'DESCENDING'
+S1_BACKSCATTER_ALGO: str = 'sigma0-ellipsoid-v2'
 S2_BANDS: List[str] = ["B02", "B03", "B04", "B05", "B06", "B07", "B08", "B8A", "B11", "B12"]
 S2_MAX_CLOUD_COVER: int = 95
 MASKING_ALGO: str = 'mask_scl_dilation'
@@ -297,6 +298,7 @@ def get_standard_processing_options(provider: str, task: str = 'raw_extraction')
         proc_opt = {
             "provider": provider,
             "s1_orbitdirection": S1_ORBITDIRECTION,
+            "s1_backscatter_algo": S1_BACKSCATTER_ALGO,
             "target_crs": TARGET_CRS,
             "resolution": TARGET_RESOLUTION,
             "time_interpolation": TIME_INTERPOLATION,
@@ -317,6 +319,7 @@ def get_standard_processing_options(provider: str, task: str = 'raw_extraction')
         proc_opt = {
             "provider": provider,
             "s1_orbitdirection": S1_ORBITDIRECTION,
+            "s1_backscatter_algo": S1_BACKSCATTER_ALGO,
             "target_crs": TARGET_CRS,
             "resolution": TARGET_RESOLUTION,
             "time_interpolation": TIME_INTERPOLATION,
@@ -345,6 +348,7 @@ def get_standard_processing_options(provider: str, task: str = 'raw_extraction')
     return proc_opt
 
 def get_advanced_options(provider: str, s1_orbitdirection: Optional[str] = S1_ORBITDIRECTION,
+                         s1_backscatter_algo: Optional[str] = S1_BACKSCATTER_ALGO,
                          target_crs: Optional[int] = TARGET_CRS, resolution: int | float = TARGET_RESOLUTION,
                          ts_interpolation: bool = TIME_INTERPOLATION, ts_interval: Optional[str] = TS_INTERVAL,
                          S2_temporal_reducer: str = S2_TEMPORAL_REDUCER, openeo_chunk_size: int = CHUNK_SIZE,
@@ -366,6 +370,8 @@ def get_advanced_options(provider: str, s1_orbitdirection: Optional[str] = S1_OR
     :param provider: (str) The provider for the data processing task.
     :param s1_orbitdirection: (Optional[str]) The direction of Sentinel-1 orbit. Acceptable values
         are 'ASCENDING', 'DESCENDING', or None.
+    :param s1_backscatter_algo: (Optional[str]) Algorithm for Sentinel-1 backscatter correction. Acceptable values
+        are 'sigma0-ellipsoid-v2', 'sigma0-ellipsoid-v3', 'gamma0-terrain', or None.
     :param target_crs: (Optional[int]) The target coordinate reference system (CRS) as an integer value.
     :param resolution: (int | float) The spatial resolution of the data.
     :param ts_interpolation: (bool) Whether to enable time-series interpolation.
@@ -399,6 +405,9 @@ def get_advanced_options(provider: str, s1_orbitdirection: Optional[str] = S1_OR
 
     if s1_orbitdirection not in ['ASCENDING', 'DESCENDING', None]:
         raise ValueError(f'parameter for s1_orbitdirection: {s1_orbitdirection} is not valid.')
+
+    if s1_backscatter_algo not in ['sigma0-ellipsoid-v2', 'sigma0-ellipsoid-v3', 'gamma0-terrain', None]:
+        raise ValueError(f'parameter for s1_backscatter_algo: {s1_backscatter_algo} is not valid.')
 
     if type(target_crs) != int:
         if type(target_crs) != Parameter:
@@ -468,6 +477,7 @@ def get_advanced_options(provider: str, s1_orbitdirection: Optional[str] = S1_OR
     proc_opt = {
         "provider": provider,
         "s1_orbitdirection": s1_orbitdirection,
+        "s1_backscatter_algo": s1_backscatter_algo,
         "target_crs": target_crs,
         "resolution": resolution,
         "time_interpolation": ts_interpolation,

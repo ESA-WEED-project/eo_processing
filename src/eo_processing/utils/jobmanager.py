@@ -866,14 +866,25 @@ def create_job_dataframe(gdf: Union[gpd.GeoDataFrame, List], year: int, file_nam
         # set no EO list  Should be later replaced by an extraction method straight out of the model metadata.
         if 'non_eo_stac_list' in job_df.columns:
             job_df['nonEO_file'] = job_df['non_eo_stac_list'].copy()
-            # the nonEO_file column is derived from the non_eo_stac_list column which was extracted from STAC metadata
-            # we have to adapt the year
-            # case training_year and processing_year columns exist, we need to replace the year in the nonEO_file accordingly
-            if ('training_year' in job_df.columns) and ('processing_year' in job_df.columns):
-                job_df['nonEO_file'] = job_df['nonEO_file'].str.replace(str(f'_{job_df['training_year']}.csv'), str(f'_{job_df['processing_year']}.csv'))
+            # we need a fix since the noEOlist in the metadata of the model-STAC is hardcoded to the training year
+            if ('training_year' in job_df.columns):
+                job_df['nonEO_file'] = job_df.apply(
+                    lambda row: str(row['nonEO_file']).replace(
+                        f"_{int(row['training_year'])}.csv",
+                        f"_{year}.csv"
+                    ),
+                    axis=1
+                )
             else:
-                # we assume training year was 2024
-                job_df['nonEO_file'] = job_df['nonEO_file'].str.replace(str(f'_2024.csv'), str(f'_{job_df['processing_year']}.csv'))
+                # if processing_year column and/or training_year column do not exist,
+                # we assume the training year was 2024 and replace accordingly
+                job_df['nonEO_file'] = job_df.apply(
+                    lambda row: str(row['nonEO_file']).replace(
+                        "_2024.csv",
+                        f"_{year}.csv"
+                    ),
+                    axis=1
+                )
         else:
             job_df['nonEO_file'] = nonEO_file
         # a fix since the "name" column has to be unique

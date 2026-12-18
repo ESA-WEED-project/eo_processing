@@ -866,6 +866,25 @@ def create_job_dataframe(gdf: Union[gpd.GeoDataFrame, List], year: int, file_nam
         # set no EO list  Should be later replaced by an extraction method straight out of the model metadata.
         if 'non_eo_stac_list' in job_df.columns:
             job_df['nonEO_file'] = job_df['non_eo_stac_list'].copy()
+            # we need a fix since the noEOlist in the metadata of the model-STAC is hardcoded to the training year
+            if ('training_year' in job_df.columns):
+                job_df['nonEO_file'] = job_df.apply(
+                    lambda row: str(row['nonEO_file']).replace(
+                        f"_{int(row['training_year'])}.csv",
+                        f"_{year}.csv"
+                    ),
+                    axis=1
+                )
+            else:
+                # if processing_year column and/or training_year column do not exist,
+                # we assume the training year was 2024 and replace accordingly
+                job_df['nonEO_file'] = job_df.apply(
+                    lambda row: str(row['nonEO_file']).replace(
+                        "_2024.csv",
+                        f"_{year}.csv"
+                    ),
+                    axis=1
+                )
         else:
             job_df['nonEO_file'] = nonEO_file
         # a fix since the "name" column has to be unique
